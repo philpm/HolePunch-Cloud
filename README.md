@@ -11,7 +11,7 @@ An open-source tunnel platform for multiple users, written in Rust.
 
 HolePunch Cloud lets you run a tunnel service on your own infrastructure. It adds user accounts, email invitations, and resource allowances to the [HolePunch](https://github.com/philpm/HolePunch) core. Users enroll devices with the shared CLI and configure TCP, UDP, and HTTPS/WebSocket tunnels in the browser.
 
-> **Development version: 0.4.0-dev.1.** Deployment is currently single-node. Source installation is available; release downloads and prebuilt images require an actually published version.
+> **Development version: 0.4.0-dev.1.** Cloud currently runs on one node. The [pre-release](https://github.com/philpm/HolePunch-Cloud/releases/tag/v0.4.0-dev.1) includes native server and CLI archives. Prebuilt images remain pending.
 
 - [Features](#features)
 - [Quickstart](#quickstart)
@@ -129,7 +129,7 @@ Prepare Caddy and patched rathole using [Development](docs/DEVELOPMENT.md), then
 
 ## Planning
 
-Current priorities are tested public releases, target-platform deployment, SMTP onboarding, and upgrade/restore exercises. Remote node placement and failover are future work. Billing, cumulative traffic quotas, and a separate Cloud desktop fork are outside the current scope. See [Roadmap](docs/ROADMAP.md) and [Testing](docs/TESTING.md).
+Start with the [task list](docs/ROADMAP.md) to integrate the shared client installer, then verify SMTP, upgrades and recovery. See [Testing](docs/TESTING.md) for acceptance steps.
 
 ## Contributing
 

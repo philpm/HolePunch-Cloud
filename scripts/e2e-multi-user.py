@@ -55,7 +55,10 @@ class US(socketserver.ThreadingUDPServer):allow_reuse_address=True;daemon_thread
 def echo(port,n=32,udp=False):
  with socket.socket(socket.AF_INET,socket.SOCK_DGRAM if udp else socket.SOCK_STREAM) as s:
   s.settimeout(12);s.connect(('127.0.0.1',port));data=b'a'*n;s.sendall(data);received=b''
-  while len(received)<n:received+=s.recv(n-len(received))
+  while len(received)<n:
+   piece=s.recv(n-len(received))
+   if not piece:return False
+   received+=piece
   return received==data
 def closed(port):
  try:
@@ -69,7 +72,7 @@ def code_from_mail(address,purpose):
 try:
  # Fail early on occupied ports, including specific-loopback listeners that can
  # coexist with wildcard listeners on macOS.
- for port in [13010,12029,12343,18453,18090,19201,19202,19203,*range(24000,24021),30000,30001]:
+ for port in [13010,12029,12343,18453,18090,19201,19202,19203,*range(24000,24021),30000,30001,30002]:
   for kind in [socket.SOCK_STREAM,socket.SOCK_DGRAM]:
    with socket.socket(socket.AF_INET,kind) as probe:
     if kind==socket.SOCK_STREAM:probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
@@ -77,7 +80,7 @@ try:
     if kind==socket.SOCK_STREAM:probe.listen(1)
  for cls,handler,port in [(TS,TCP,19201),(US,UDP,19202),(TS,HTTP,19203)]:
   server=cls(('127.0.0.1',port),handler);servers.append(server);threading.Thread(target=server.serve_forever,daemon=True).start()
- env=os.environ.copy();password=secrets.token_urlsafe(24)
+ env={k:v for k,v in os.environ.items() if not k.startswith('HP_')};password=secrets.token_urlsafe(24)
  env.update({'RUST_LOG':'info,holepunch_server_core::bandwidth=debug','HP_ADMIN_TOKEN':secrets.token_hex(32),'HP_DATA_DIR':str(run/'center'),'HP_BIND':'127.0.0.1:13010','HP_BOOTSTRAP_EMAIL':'admin@example.test','HP_BOOTSTRAP_PASSWORD':password,'HP_ALLOW_HTTP':'1','HP_MAIL_OUTBOX':str(run/'mail'),'HP_CADDY_URL':'http://127.0.0.1:12029','HP_CADDY_LISTEN':'127.0.0.1:12029','HP_TLS_ASK_URL':BASE+'/api/v1/tls/check','HP_PUBLIC_ADDR':'127.0.0.1:12343','HP_RATHOLE_BIND':'127.0.0.1:12343','HP_HTTPS_LISTEN':'127.0.0.1:18453','HP_HTTP_PORT':'18090','HP_PORT_START':'24000','HP_PORT_END':'24020','HP_PANEL_DOMAIN':'','HP_TLS_INTERNAL':'1'})
  config=run/'caddy.json';config.write_text(json.dumps({'admin':{'listen':'127.0.0.1:12029'}}));env['XDG_DATA_HOME']=str(run/'caddy-data');env['XDG_CONFIG_HOME']=str(run/'caddy-config')
  launch([a.caddy,'run','--config',config],'caddy',env);center=launch([root/'target/debug/holepunch-center'],'center',env)
@@ -89,14 +92,52 @@ try:
  device=user.ok('/portal/clients','POST',{'name':'local-cli'});assert user.call('/portal/clients','POST',{'name':'second'})[0]==409;passed('Default single-device quota')
  sync=lambda:admin.ok('/sync','POST',{})
  wait(lambda:(run/'center/server.toml').exists(),'server config');launch([a.rathole,'--server',run/'center/server.toml'],'rathole',env)
- client_env=os.environ.copy();client_env.update({'HP_CLIENT_DATA':str(run/'client'),'HP_RATHOLE_BIN':str(Path(a.rathole).resolve()),'RUST_LOG':'info,holepunch_server_core::bandwidth=debug'})
- client=launch([root/'vendor/holepunch/target/debug/holepunch-client','connect','--server',BASE,'--token-stdin'],'client',client_env,device['enroll_token'])
+ client_env={k:v for k,v in os.environ.items() if not k.startswith('HP_')};client_env.update({'HP_CLIENT_DATA':str(run/'client'),'HP_RATHOLE_BIN':str(Path(a.rathole).resolve()),'RUST_LOG':'info,holepunch_server_core::bandwidth=debug'})
+ cli=root/'vendor/holepunch/target/debug/holepunch-client'
+ client=launch([cli,'connect','--server',BASE,'--token-stdin'],'client',client_env,device['enroll_token'])
  wait(lambda:(run/'client/status.json').exists(),'CLI status');assert user.call('/enroll','POST',{'token':device['enroll_token']})[0]==400;passed('Single-use CLI enrollment without hand-written config')
  def new(protocol,local,bps=128000):return {'name':'food-'+protocol,'client_id':device['id'],'protocol':protocol,'local_host':'127.0.0.1','local_port':local,'enabled':True,'bandwidth_limit_bps':bps}
  tcp=user.ok('/portal/tunnels','POST',new('tcp',19201));udp=user.ok('/portal/tunnels','POST',new('udp',19202));sync()
  wait(lambda:echo(tcp['public_port']),'first tunnel after empty client');passed('Web-created first tunnel hot-syncs into running CLI')
  wait(lambda:echo(udp['public_port'],udp=True),'UDP');passed('UDP through server-owned gateway and Noise')
  assert user.call('/portal/tunnels','POST',new('tcp',19201))[0]==409;passed('Default two-tunnel quota')
+ # Exercise two independent bindings through the same Cloud server.
+ operator=admin.ok('/portal/clients','POST',{'name':'operator-cli'})
+ operator_env=dict(client_env,HP_CLIENT_DATA=str(run/'operator'))
+ operator_cli=launch([cli,'connect','--server',BASE],'operator',operator_env,operator['enroll_token'])
+ wait(lambda:(run/'operator/status.json').exists(),'administrator enrollment')
+ assert admin.call('/enroll','POST',{'token':operator['enroll_token']})[0]==400
+ owned=admin.ok('/portal/tunnels','POST',dict(new('tcp',19201,256000),client_id=operator['id'],name='operator-tcp'))
+ sync()
+ wait(lambda:echo(owned['public_port']),'administrator TCP')
+ assert user.call('/portal/clients/'+operator['id']+'/enrollment','POST',{})[0]==404
+ assert user.call('/portal/clients/'+operator['id']+'/revoke','POST',{})[0]==404
+ mixed=[{'tunnel_id':t['id'],'bps':64000} for t in (tcp,owned)]
+ assert user.call('/portal/bandwidth','POST',{'allocations':mixed})[0]==404
+ passed('Member cannot rebind or revoke administrator device or mix tenant allocations')
+ def check_scope(session,device_id,expected,folder):
+  assert [c['id'] for c in session.ok('/portal/clients')]==[device_id]
+  assert {t['id']:t['bandwidth_limit_bps'] for t in session.ok('/portal/tunnels')}==expected
+  assert session.ok('/me')['allocated_bps']==sum(expected.values())
+  token=json.loads((run/folder/'binding.json').read_text())['token']
+  request=urllib.request.Request(BASE+'/api/v1/client/config',headers={'Authorization':'Bearer '+token})
+  with urllib.request.urlopen(request,timeout=5) as response:
+   config=json.load(response)
+  assert config['client_id']==device_id and {t['id'] for t in config['tunnels']}==set(expected)
+  return token
+ def bindings():
+  return (check_scope(user,device['id'],{tcp['id']:128000,udp['id']:128000},'client'),check_scope(admin,operator['id'],{owned['id']:256000},'operator'))
+ original=bindings()
+ admin.ok('/setup','PUT',{'display_name':'Operator','public_addr':env['HP_PUBLIC_ADDR'],'domain_suffix':'t.example.test'})
+ sync()
+ for proc,environment in [(client,client_env),(operator_cli,operator_env)]:
+  subprocess.run([cli,'disconnect'],env=environment,check=True,timeout=15,stdout=subprocess.DEVNULL)
+  proc.wait(timeout=10)
+ client=launch([cli,'connect'],'member-reconnect',client_env)
+ operator_cli=launch([cli,'connect'],'operator-reconnect',operator_env)
+ wait(lambda:echo(owned['public_port']) and echo(tcp['public_port']) and echo(udp['public_port'],udp=True),'both roles reconnect')
+ assert bindings()==original
+ passed('Setup preserves both CLI bindings, scoped configurations, allocations and traffic after reconnect')
  # Aggregate two concurrent connections through the same tunnel: 64 KB / 16 KB/s.
  start=time.monotonic();result=[]
  threads=[threading.Thread(target=lambda:result.append(echo(tcp['public_port'],16000))) for _ in range(2)]
@@ -160,7 +201,7 @@ try:
  wait(lambda:not json.loads((run/'client/status.json').read_text())['running'],'CLI suspends frozen account');assert (run/'client/binding.json').exists()
  admin.ok('/admin/users/'+uid,'PUT',{'status':'active','role':'user','clients':None,'tunnels':None,'bps':None});user.login('alice@example.test',password)
  sync();wait(https,'CLI automatically recovers after unfreeze');passed('Unfreeze automatically resumes CLI without re-enrollment')
- subprocess.run([str(root/'vendor/holepunch/target/debug/holepunch-client'),'disconnect'],env=client_env,check=True,stdout=subprocess.DEVNULL);client.wait(timeout=10);passed('CLI disconnect reaps process and retains binding')
+ subprocess.run([str(cli),'disconnect'],env=client_env,check=True,stdout=subprocess.DEVNULL);client.wait(timeout=10);passed('CLI disconnect reaps process and retains binding')
  # Password reset invalidates previous browser session and rejects token replay.
  user.ok('/auth/request-reset','POST',{'email':'alice@example.test'});reset=code_from_mail('alice@example.test','reset');new_password=secrets.token_urlsafe(24);user.ok('/auth/reset','POST',{'token':reset,'password':new_password});assert user.call('/me')[0]==401;assert user.call('/auth/reset','POST',{'token':reset,'password':new_password})[0]==400;user.login('alice@example.test',new_password);passed('Password reset invalidates sessions and cannot replay')
  user.ok('/portal/clients/'+device['id']+'/revoke','POST',{});assert user.ok('/me')['allocated_bps']==0;sync();passed('Device revocation deletes owned tunnels and releases allocation')
