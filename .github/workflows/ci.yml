@@ -33,6 +33,7 @@ jobs:
       - run: cargo test --workspace --locked
       - run: python vendor/holepunch/scripts/audit-dependencies.py --root . --lockfile Cargo.lock --allow-informational
       - run: python3 scripts/build.py
+      - run: python3 scripts/e2e-migration.py
       - run: docker compose -p holepunch-cloud-ci --env-file tests/compose.env config --quiet
       - name: Validate release Compose
         run: docker compose --env-file tests/compose.env -f deploy/compose.release.yml config --quiet

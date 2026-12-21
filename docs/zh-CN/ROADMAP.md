@@ -17,6 +17,7 @@
 
 ## P1 · 小规模试用
 
+- [x] 用[Cloud 集成测试](TESTING.md)演练合成的未标记 schema 2 数据库迁移、在线备份、本机恢复和数据库回滚。
 - [ ] 开放公开注册前用真实服务商验证 SMTP。用测试账户走通邀请、注册、邮箱验证和密码重置。详见[管理员指南](ADMIN_MULTI_USER.md)。
 - [ ] 在副本上演练从未标记版本的数据库迁移至 Cloud schema 4，验证异机备份恢复和回滚。按[部署指南](DEPLOYMENT.md)核对用户、配额、令牌、Noise 密钥和隧道端点。
 - [ ] 验证 Linux systemd 和 Compose、公网 DNS 与 TLS、实际 TCP/UDP/HTTPS 流量和断网恢复。进行 24 小时多用户混合负载测试，检查限速效果、错误和资源占用。
@@ -30,4 +31,4 @@
 
 - [ ] 单节点验收后，配合共享核心设计节点身份、健康检查、区域选择、调度和故障切换。路由决策以实测为依据。计费、累计流量配额和独立桌面分支不在 [Cloud 范围](EDITIONS.md)内。
 
-<!-- translation-source: docs/ROADMAP.md; source-sha256: c2aa2a4befe582e4e3f04efb24dde9f668ea4711bf9900fb41ba454aeb23f324 -->
+<!-- translation-source: docs/ROADMAP.md; source-sha256: cc3b111746f086b99535d45fc8fa53f8412821159567c881cef6be7765b6cb76 -->

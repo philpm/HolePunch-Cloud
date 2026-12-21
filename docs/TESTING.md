@@ -19,6 +19,8 @@ Cloud Rust tests cover tenant isolation, CSRF, scoped tokens, atomic allocation,
 
 ## Real local integration
 
+After building, run `python3 scripts/e2e-migration.py`. It creates an isolated schema 2 fixture under `output/`, migrates a copy, backs up the running Cloud server and restores into another local directory. It checks the original device token, Noise key, endpoint, ownership and allocations, then restores the pre-upgrade database and checks the retained Cloud copy. Off-host recovery and rollback with old binaries still require a separate rehearsal.
+
 Stop local development stacks first to avoid private gateway port collisions. Then run:
 
 ```sh

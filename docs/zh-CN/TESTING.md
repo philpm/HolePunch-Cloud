@@ -19,6 +19,8 @@ Rust 测试覆盖租户隔离、CSRF、限定权限令牌、原子分配、策�
 
 ## 真实本地集成
 
+构建后运行 `python3 scripts/e2e-migration.py`。脚本在 `output/` 下创建隔离的 schema 2 测试库，迁移副本，在线备份 Cloud 数据库并恢复到本机另一目录。核对原设备令牌、Noise 密钥、端点、归属和配额后，恢复升级前的数据库并检查保留的 Cloud 副本。异机恢复和使用旧二进制回滚仍需单独演练。
+
 先停止本地开发环境，避免内部网关端口冲突，再执行：
 
 ```sh
@@ -40,4 +42,4 @@ python3 scripts/e2e.py --caddy output/tools/caddy --rathole output/tools/rathole
 
 每个 PR 记录测试提交、平台、命令和限制。生产验收日记与原始证据留在公开 Git 历史之外，详见[发布](RELEASE.md)和[维护](MAINTAINING.md)。
 
-<!-- translation-source: docs/TESTING.md; source-sha256: 035d13ec60e439731ad90d8313b64607e51eb714df041af8d0985b76c3deaf4a -->
+<!-- translation-source: docs/TESTING.md; source-sha256: a053bbdfdc65206f789dc357e7a1929d3ec42dc1fbad84d8ef7d7c411ee1d7e5 -->

@@ -17,6 +17,7 @@
 
 ## P1 · Small trial
 
+- [x] Rehearse a synthetic unlabeled schema 2 migration, online backup, local restore and database rollback with the [Cloud integration test](TESTING.md).
 - [ ] Test SMTP with a real provider before enabling public registration. Verify invitation, signup, email verification and password reset with test accounts. See the [administrator guide](ADMIN_MULTI_USER.md).
 - [ ] Rehearse migration from an unlabeled database to Cloud schema 4 on a copy. Restore an off-host backup and exercise rollback. Check users, quotas, tokens, Noise keys and tunnel endpoints using the [deployment guide](DEPLOYMENT.md).
 - [ ] Verify Linux systemd and Compose, public DNS and TLS, actual TCP/UDP/HTTPS traffic and outage recovery. Run a 24-hour mixed load with multiple users and measure bandwidth enforcement, errors and resource usage.
