@@ -11,6 +11,7 @@
 
 ## P0 · Integrate the client installer
 
+- [x] Establish a pre-installer baseline on `2286a56` for administrator and member CLI enrollment, cross-tenant denial, allocation preservation and reconnect after setup. Repeat with the reviewed installer in P0.2.
 - [ ] **P0.1 · Update the shared core after review.** Pin the exact public HolePunch commit containing both installer endpoints and the console changes. Review `Cargo.lock` for necessary changes and verify a fresh recursive clone. Keep shared UI, translations, CLI and installer changes upstream. Review [Cloud dependency updates](https://github.com/philpm/HolePunch-Cloud/pulls) separately.
 - [ ] **P0.2 · Verify both roles.** Follow [Development](DEVELOPMENT.md) and [Testing](TESTING.md). Build with `python3 scripts/build.py` and run both integration suites. As administrator and member, check bilingual command copying, separate one-time codes, enrollment, tunnel traffic and reconnect. Confirm cross-tenant access is denied and setup preserves ownership, bindings and allocations.
 - [ ] **P0.3 · Coordinate the next pre-release.** Update bilingual installation guides, quickstarts and changelogs. Check CI and review before merging. Follow [Release](RELEASE.md) for the proposed `v0.4.0-dev.2`. Both installers use the matching Self-hosted archive and checksum for the pinned core version. Verify those public downloads on each target before announcing Cloud support.
