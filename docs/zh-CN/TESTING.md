@@ -19,6 +19,8 @@ Rust 测试覆盖租户隔离、CSRF、限定权限令牌、原子分配、策�
 
 ## 真实本地集成
 
+构建后运行 `python3 scripts/e2e-migration.py`。脚本在 `output/` 下创建隔离的 schema 2 测试库，迁移副本，在线备份 Cloud 数据库并恢复到本机另一目录。核对原设备令牌、Noise 密钥、端点、归属和配额后，恢复升级前的数据库并检查保留的 Cloud 副本。异机恢复和使用旧二进制回滚仍需单独演练。
+
 先停止本地开发环境，避免内部网关端口冲突，再执行：
 
 ```sh
@@ -26,7 +28,7 @@ python3 scripts/e2e-multi-user.py --caddy output/tools/caddy --rathole output/to
 python3 scripts/e2e.py --caddy output/tools/caddy --rathole output/tools/rathole
 ```
 
-套件启动真实子进程，检查 CLI 接入、隔离、TCP/UDP/HTTPS、重连/重载/撤销和采样限速，并清理进程。使用本地证书，不使用公网 ACME。完成后以 `python3 scripts/dev-local.py start` 恢复开发环境。
+套件启动真实子进程，检查 CLI 接入、隔离、TCP/UDP/HTTPS、重连/重载/撤销和采样限速，并清理进程。使用本地证书，不使用公网 ACME。多用户套件分别运行管理员与成员 CLI，检查成员无法为其他租户申请接入码、撤销设备或更改带宽分配。保存设置后，两个 CLI 都使用原绑定重连并验证流量。完成后以 `python3 scripts/dev-local.py start` 恢复开发环境。
 
 通过 `docker compose --env-file tests/compose.env config --quiet` 验证两种 Compose 配置，发布配置显式提供占位镜像前缀和标签。配置检查不是容器运行测试，CI 会构建 Linux 镜像并执行实际集成。
 
@@ -40,4 +42,4 @@ python3 scripts/e2e.py --caddy output/tools/caddy --rathole output/tools/rathole
 
 每个 PR 记录测试提交、平台、命令和限制。生产验收日记与原始证据留在公开 Git 历史之外，详见[发布](RELEASE.md)和[维护](MAINTAINING.md)。
 
-<!-- translation-source: docs/TESTING.md; source-sha256: 035d13ec60e439731ad90d8313b64607e51eb714df041af8d0985b76c3deaf4a -->
+<!-- translation-source: docs/TESTING.md; source-sha256: 95793c59b0155b74680b0d342a4317af029f58147cde67a071fe0d76b2c300c2 -->

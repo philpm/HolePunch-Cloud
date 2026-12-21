@@ -19,6 +19,8 @@ Cloud Rust tests cover tenant isolation, CSRF, scoped tokens, atomic allocation,
 
 ## Real local integration
 
+After building, run `python3 scripts/e2e-migration.py`. It creates an isolated schema 2 fixture under `output/`, migrates a copy, backs up the running Cloud server and restores into another local directory. It checks the original device token, Noise key, endpoint, ownership and allocations, then restores the pre-upgrade database and checks the retained Cloud copy. Off-host recovery and rollback with old binaries still require a separate rehearsal.
+
 Stop local development stacks first to avoid private gateway port collisions. Then run:
 
 ```sh
@@ -26,7 +28,7 @@ python3 scripts/e2e-multi-user.py --caddy output/tools/caddy --rathole output/to
 python3 scripts/e2e.py --caddy output/tools/caddy --rathole output/tools/rathole
 ```
 
-These launch actual subprocesses, exercise CLI enrollment, isolation, TCP/UDP/HTTPS, reconnect/reload/revocation and sampled rate limits, and clean up their processes. They use local certificates, never public ACME. Restore the development stack with `python3 scripts/dev-local.py start` afterward.
+These launch actual subprocesses, exercise CLI enrollment, isolation, TCP/UDP/HTTPS, reconnect/reload/revocation and sampled rate limits, and clean up their processes. They use local certificates, never public ACME. The multi-user suite runs separate administrator and member CLIs. It checks that a member cannot request another tenant’s enrollment code, revoke their device or change their allocation. Both CLIs reconnect after setup using their original bindings and verify traffic. Restore the development stack with `python3 scripts/dev-local.py start` afterward.
 
 Validate both Compose configurations with `docker compose --env-file tests/compose.env config --quiet`; for the release file supply explicit placeholder image prefix/tag. A config check is not a container runtime test. CI builds the Linux images and runs the real integration suite.
 
