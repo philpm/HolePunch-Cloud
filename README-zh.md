@@ -11,7 +11,7 @@
 
 HolePunch Cloud 让你在自己的基础设施上运营隧道服务。它基于 [HolePunch](https://github.com/philpm/HolePunch) 核心，增加用户账户、邮件邀请和资源配额。用户通过共享 CLI 接入设备，在浏览器中配置 TCP、UDP 和 HTTPS/WebSocket 隧道。
 
-> **开发版本：0.4.0-dev.1。** 目前采用单节点部署。可从源码安装；版本下载和预构建镜像需要相应版本实际发布后才能使用。
+> **开发版本：0.4.0-dev.1。** 当前为单节点部署。[预发布版](https://github.com/philpm/HolePunch-Cloud/releases/tag/v0.4.0-dev.1)提供原生服务端和 CLI 归档，预构建镜像尚未发布。
 
 - [特性](#特性)
 - [快速开始](#快速开始)
@@ -129,7 +129,7 @@ cargo test --workspace --locked
 
 ## 开发计划
 
-当前重点是经过验证的公开发布、目标平台部署、SMTP 用户接入，以及升级和恢复演练。远程节点调度与故障切换属于后续工作。计费、累计流量配额和独立的 Cloud 桌面分支不在当前范围内，详见[路线图](docs/zh-CN/ROADMAP.md)和[测试指南](docs/zh-CN/TESTING.md)。
+先按[任务清单](docs/zh-CN/ROADMAP.md)集成共享客户端安装功能，再验证 SMTP、升级与恢复。验收步骤见[测试指南](docs/zh-CN/TESTING.md)。
 
 ## 参与贡献
 
@@ -139,4 +139,4 @@ cargo test --workspace --locked
 
 HolePunch Cloud 采用 [Apache-2.0](LICENSE)。固定版本的 HolePunch 核心及第三方组件保留各自的许可证声明，详见[第三方声明](docs/zh-CN/NOTICE.md)。
 
-<!-- translation-source: README.md; source-sha256: 2eb1475ebfc451efdcda9dc1bfa2a7340a7ecfb21921be7dbf89e393944b957a -->
+<!-- translation-source: README.md; source-sha256: d6e4dd702d6ab8150c245f3f592316b3b46f3013c2fe308412eb63a95926ce38 -->
