@@ -16,7 +16,7 @@ path = "src/compat.rs"
 holepunch-server-core = { path = "../../vendor/holepunch/crates/server-core" }
 anyhow = "1"
 axum = "0.8"
-rusqlite = "0.32"
+rusqlite = "0.41"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
